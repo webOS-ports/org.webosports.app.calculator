@@ -139,7 +139,18 @@
 			outputOpts.beautify = true;
 			outputOpts.indent_level = 4;
 		}
-		var result = uglify.minify(inPath, {output: outputOpts});
+		// uglify-js 3 takes the source, not a path, and returns an error where 2 threw it
+		var result = uglify.minify(fs.readFileSync(inPath, "utf8"), {
+			// merge_vars reuses a parameter as a local variable, also in a function that
+			// goes on to pass `arguments`, so sup.apply(this, arguments) hands over the
+			// wrong value (seen with 3.19.3 in layout's Panels.removeControl)
+			compress: {merge_vars: false},
+			output: outputOpts
+		});
+		if (result.error) {
+			result.error.message = inPath + ": " + result.error.message;
+			throw result.error;
+		}
 		return result.code;
 	};
 
